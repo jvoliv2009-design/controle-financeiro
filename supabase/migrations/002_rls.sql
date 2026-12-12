@@ -47,6 +47,13 @@ create policy "goals_update_own" on public.financial_goals
 create policy "goals_delete_own" on public.financial_goals
   for delete to authenticated using (user_id = (select auth.uid()));
 
+-- Permissões de tabela para usuários logados (o RLS acima filtra as linhas).
+-- Necessário porque projetos novos do Supabase nem sempre concedem isso automaticamente.
+grant usage on schema public to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on
+  public.categories, public.transactions, public.financial_goals to authenticated;
+
 -- Visitantes anônimos não têm acesso a nada.
 revoke all on public.profiles, public.categories, public.transactions, public.financial_goals from anon;
 revoke execute on function public.current_balance_cents() from anon, public;

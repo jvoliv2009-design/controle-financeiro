@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { CategoryTotal, MonthPoint } from '@/lib/stats'
 import { monthShort } from '@/lib/dates'
@@ -14,7 +15,7 @@ const axisCompact = (cents: number) => {
 }
 const tooltipMoney = (v: unknown) => formatBRL(Number(v))
 
-function Frame({ children, height = 260 }: { children: React.ReactElement; height?: number }) {
+function Frame({ children, height = 260 }: { children: ReactElement; height?: number }) {
   return (
     <div className="w-full min-w-0" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer>

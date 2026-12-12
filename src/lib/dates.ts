@@ -25,6 +25,12 @@ export function monthRange(key: MonthKey): { from: string; to: string } {
   return { from: `${key}-01`, to: `${key}-${String(last).padStart(2, '0')}` }
 }
 
+/** Soma dias a uma data ISO (YYYY-MM-DD), sem depender do fuso do navegador. */
+export function addDays(iso: string, delta: number): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10)
+}
+
 /** Últimos `count` meses terminando em `end` (inclusive), do mais antigo ao mais novo. */
 export function lastMonths(end: MonthKey, count: number): MonthKey[] {
   return Array.from({ length: count }, (_, i) => addMonths(end, i - (count - 1)))

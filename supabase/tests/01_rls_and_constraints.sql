@@ -1,7 +1,5 @@
 \set ON_ERROR_STOP off
--- tabelas precisam de grants como no Supabase (default privileges)
-grant select,insert,update,delete on all tables in schema public to authenticated, anon;
-grant execute on all functions in schema public to authenticated, anon;
+-- Nenhum GRANT manual aqui: só vale o que as migrations concedem (como no Supabase).
 
 insert into auth.users (id, raw_user_meta_data) values
  ('11111111-1111-1111-1111-111111111111','{"full_name":"Ana"}'),
@@ -64,3 +62,15 @@ select count(*), min(description) from transactions where user_id='22222222-2222
 \echo '== 13. Categoria com lançamentos não pode ser apagada (on delete restrict) (esperado erro)'
 set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 delete from categories where name='Salário' and type='income';
+
+-- 7 (versão conclusiva): usa o id de uma categoria real do Bruno (tabela temporária bcat, criada no teste 8)
+reset role;
+set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+\echo '== 7b. Ana insere com user_id do Bruno e categoria do Bruno (esperado: violação de RLS)'
+insert into transactions (user_id,category_id,type,description,amount_cents,occurred_on)
+ select '22222222-2222-2222-2222-222222222222', id,'income','invasão',100,'2026-11-06' from bcat;
+\echo '== 7c. Ana move um lançamento seu para o Bruno (esperado: violação de RLS)'
+update transactions set user_id='22222222-2222-2222-2222-222222222222' where description='Mercado';
+\echo '== 7d. Ana tenta ler e alterar o perfil do Bruno (esperado: 0 linhas / UPDATE 0)'
+select count(*) from profiles where id='22222222-2222-2222-2222-222222222222';
+update profiles set full_name='hack' where id='22222222-2222-2222-2222-222222222222';

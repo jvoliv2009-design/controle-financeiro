@@ -1,7 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { formatBRL, parseBRLToCents, centsToInput } from './money.ts'
-import { addMonths, monthRange, lastMonths, formatDateBR } from './dates.ts'
+import { addMonths, addDays, monthRange, lastMonths, formatDateBR } from './dates.ts'
+import { budgetProgress } from './budget.ts'
+import { lastDueMonth, nextOccurrence } from './recurring.ts'
+import { escapeLike, matchesText, normalizeText } from './search.ts'
 import { summarize, monthlySeries, byCategory, percentChange } from './stats.ts'
 import { transactionsToCSV } from './csv.ts'
 import type { Transaction } from '../types/index.ts'
@@ -74,4 +77,52 @@ test('CSV: separador, BOM, escape e proteção contra fórmulas', () => {
   assert.ok(csv.includes("\"'=HYPERLINK(\"\"x\"\")\""))
   assert.ok(csv.includes('"a;b"'))
   assert.ok(csv.includes('-10,50'))
+})
+
+test('addDays atravessa mês e ano', () => {
+  assert.equal(addDays('2026-12-31', 1), '2027-01-01')
+  assert.equal(addDays('2026-03-01', -1), '2026-02-28')
+  assert.equal(addDays('2024-02-28', 1), '2024-02-29')
+})
+
+test('budgetProgress: ok, aviso a partir de 80% e estouro', () => {
+  assert.equal(budgetProgress(7999, 10000).status, 'ok')
+  assert.equal(budgetProgress(8000, 10000).status, 'warning')
+  assert.equal(budgetProgress(10000, 10000).status, 'warning') // no limite exato ainda não estourou
+  const over = budgetProgress(12550, 10000)
+  assert.equal(over.status, 'over')
+  assert.equal(over.remaining, -2550)
+  assert.equal(over.pct, 125.5)
+})
+
+test('nextOccurrence: dia 31 em mês curto vira o último dia', () => {
+  assert.equal(nextOccurrence(31, '2026-02-10'), '2026-02-28')
+  assert.equal(nextOccurrence(31, '2026-04-10'), '2026-04-30')
+  assert.equal(nextOccurrence(5, '2026-03-05'), '2026-03-05') // hoje conta
+  assert.equal(nextOccurrence(5, '2026-03-06'), '2026-04-05')
+  assert.equal(nextOccurrence(31, '2026-12-31'), '2026-12-31')
+  assert.equal(nextOccurrence(10, '2026-12-11'), '2027-01-10') // virada de ano
+  assert.equal(nextOccurrence(30, '2026-01-31'), '2026-02-28') // fev não tem dia 30
+})
+
+test('lastDueMonth: define de onde a recorrência retomada passa a gerar', () => {
+  assert.equal(lastDueMonth(5, '2026-12-11'), '2026-12-01') // dia 5 já passou neste mês
+  assert.equal(lastDueMonth(20, '2026-12-11'), '2026-11-01') // dia 20 ainda vai chegar
+  assert.equal(lastDueMonth(31, '2026-02-28'), '2026-02-01') // dia 31 em fev vence no dia 28
+  assert.equal(lastDueMonth(20, '2026-01-11'), '2025-12-01') // virada de ano
+})
+
+test('busca por texto ignora acentos e caixa', () => {
+  assert.equal(normalizeText('  Alimentação '), 'alimentacao')
+  const t = tx({ description: 'Pão de açúcar', notes: 'compra do mês', category: { name: 'Alimentação' } })
+  assert.ok(matchesText(t, 'PAO'))
+  assert.ok(matchesText(t, 'mes'))
+  assert.ok(matchesText(t, 'alimentacao'))
+  assert.ok(matchesText(t, ''))
+  assert.ok(!matchesText(t, 'uber'))
+})
+
+test('escapeLike neutraliza curingas', () => {
+  assert.equal(escapeLike('50%_off\\'), '50\\%\\_off\\\\')
+  assert.equal(escapeLike('mercado'), 'mercado')
 })

@@ -11,6 +11,10 @@ import DashboardPage from '@/pages/DashboardPage'
 import TransactionsPage from '@/pages/TransactionsPage'
 import MonthlyPage from '@/pages/MonthlyPage'
 import ReportsPage from '@/pages/ReportsPage'
+import BudgetsPage from '@/pages/BudgetsPage'
+import RecurringPage from '@/pages/RecurringPage'
+import CategoriesPage from '@/pages/CategoriesPage'
+import MorePage from '@/pages/MorePage'
 
 export default function App() {
   if (!isSupabaseConfigured) return <SetupNotice />
@@ -30,6 +34,10 @@ export default function App() {
           <Route path="/lancamentos" element={<TransactionsPage />} />
           <Route path="/mensal" element={<MonthlyPage />} />
           <Route path="/relatorios" element={<ReportsPage />} />
+          <Route path="/orcamentos" element={<BudgetsPage />} />
+          <Route path="/recorrentes" element={<RecurringPage />} />
+          <Route path="/categorias" element={<CategoriesPage />} />
+          <Route path="/mais" element={<MorePage />} />
         </Route>
       </Route>
 

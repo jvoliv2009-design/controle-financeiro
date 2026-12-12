@@ -25,6 +25,7 @@ export default function TransactionList({ items, onEdit, onDelete, emptyText = '
                 {formatDateBR(t.occurred_on)} · {t.category?.name ?? 'Sem categoria'}
                 {t.expense_kind ? ` · ${t.expense_kind === 'fixed' ? 'Fixa' : 'Variável'}` : ''}
                 {t.payment_method ? ` · ${t.payment_method}` : ''}
+                {t.recurring_id ? ' · Recorrente' : ''}
               </p>
             </div>
             <span className={`shrink-0 text-sm font-semibold tabular-nums ${income ? 'text-income-600' : 'text-expense-600'}`}>

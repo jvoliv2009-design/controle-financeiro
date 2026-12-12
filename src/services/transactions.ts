@@ -1,11 +1,10 @@
 import { supabase } from '@/lib/supabase'
+import { escapeLike } from '@/lib/search'
 import type { Category, Transaction, TransactionFilters, TransactionInput } from '@/types'
+import { fail } from './errors'
 
-const SELECT = 'id,type,description,amount_cents,occurred_on,category_id,payment_method,expense_kind,notes,category:categories(name)'
-
-function fail(error: { message: string } | null): asserts error is null {
-  if (error) throw new Error(error.message)
-}
+const SELECT =
+  'id,type,description,amount_cents,occurred_on,category_id,payment_method,expense_kind,notes,recurring_id,category:categories(name)'
 
 export async function listTransactions(f: TransactionFilters = {}): Promise<Transaction[]> {
   let q = supabase.from('transactions').select(SELECT).order('occurred_on', { ascending: false }).order('created_at', { ascending: false })
@@ -13,6 +12,7 @@ export async function listTransactions(f: TransactionFilters = {}): Promise<Tran
   if (f.to) q = q.lte('occurred_on', f.to)
   if (f.type) q = q.eq('type', f.type)
   if (f.categoryId) q = q.eq('category_id', f.categoryId)
+  if (f.search?.trim()) q = q.ilike('description', `%${escapeLike(f.search.trim())}%`)
   const { data, error } = await q.limit(5000)
   fail(error)
   return (data ?? []) as unknown as Transaction[]
